@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#091638</color>
+    <string name="default_web_client_id" translatable="false">456786846831-g095bvsph2geuqec64790470iq58bf5b.apps.googleusercontent.com</string>
+    <string name="gcm_defaultSenderId" translatable="false">456786846831</string>
+    <string name="google_api_key" translatable="false">AIzaSyDBko0WsPBJOaOD5e1e1KU8EkaySY5ckZE</string>
+    <string name="google_app_id" translatable="false">1:456786846831:android:8ce44683cd687d7179999a</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyDBko0WsPBJOaOD5e1e1KU8EkaySY5ckZE</string>
+    <string name="google_storage_bucket" translatable="false">smartstore-b613f.firebasestorage.app</string>
+    <string name="project_id" translatable="false">smartstore-b613f</string>
+    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <item name="colorPrimary">#2457C5</item><item name="colorPrimaryVariant">#173B8C</item>
+    <item name="colorSecondary">#13A89E</item><item name="android:fontFamily">sans</item>
+</style>
+</resources>
