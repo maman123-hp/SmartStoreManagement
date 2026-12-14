@@ -1,12 +1,12 @@
 package com.example.smartstore;
 
 import android.app.Activity;
-import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.util.Patterns;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -15,7 +15,6 @@ import com.google.android.material.button.MaterialButton;
 
 import static com.example.smartstore.UiKit.*;
 
-/** Login + sign-up screen. Returns a View; MainActivity only has to show it. */
 public class AuthScreen {
 
     public interface Listener {
@@ -48,37 +47,30 @@ public class AuthScreen {
     private void render() {
         container.removeAllViews();
 
-        // ----- banner -----
+        // ----- Hero Header -----
         LinearLayout banner = new LinearLayout(a);
         banner.setOrientation(LinearLayout.VERTICAL);
-        banner.setGravity(Gravity.CENTER);
-        banner.setPadding(dp(a, 16), dp(a, 28), dp(a, 16), dp(a, 28));
-        banner.setBackground(gradient(a, G_BRAND, 26));
+        banner.setPadding(dp(a, 22), dp(a, 26), dp(a, 22), dp(a, 26));
+        banner.setBackground(gradient(a, G_BRAND, 20));
         banner.setElevation(dp(a, 4));
 
-        TextView logo = text(a, "🏪", 44, 0xFFFFFFFF);
-        logo.setGravity(Gravity.CENTER);
-        banner.addView(logo);
+        TextView pill = badge(a, "SMART STORE POS", 0xFFFFFFFF, 0x26FFFFFF);
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(-2, -2);
+        pillLp.setMargins(0, 0, 0, dp(a, 12));
+        banner.addView(pill, pillLp);
 
-        TextView title = text(a, signUpMode ? "Create your account" : "Welcome back!", 24, 0xFFFFFFFF);
-        title.setTypeface(null, 1);
-        title.setGravity(Gravity.CENTER);
+        TextView title = text(a, signUpMode ? "Create your workspace" : "Welcome back", 24, 0xFFFFFFFF);
         banner.addView(title);
 
         TextView sub = text(a, signUpMode
-                ? "Start managing your store in minutes"
-                : "Log in to manage your store", 14, 0xEEFFFFFF);
-        sub.setGravity(Gravity.CENTER);
+                ? "Set up inventory, POS billing, and AI analytics in minutes."
+                : "Sign in to access your store dashboard and live reports.", 13, 0xFFCBD5E1);
+        sub.setPadding(0, dp(a, 6), 0, 0);
         banner.addView(sub);
-        container.addView(banner, lp(a, 10, 14));
+        container.addView(banner, lp(a, 4, 14));
 
-        // ----- form card -----
+        // ----- Form Card (Email/Password First, Google Below) -----
         LinearLayout form = card(a);
-
-        googleBtn = buildGoogleButton();
-        form.addView(googleBtn, new LinearLayout.LayoutParams(-1, dp(a, 52)));
-
-        form.addView(buildDivider("or use email"));
 
         EditText email = field(a, "Email address",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
@@ -96,14 +88,15 @@ public class AuthScreen {
             TextView forgot = text(a, "Forgot password?", 13, ACCENT);
             forgot.setTypeface(null, 1);
             forgot.setGravity(Gravity.END);
+            forgot.setPadding(0, dp(a, 2), 0, dp(a, 8));
             forgot.setOnClickListener(v -> {
                 String e = email.getText().toString().trim();
                 if (!Patterns.EMAIL_ADDRESS.matcher(e).matches()) {
-                    toast("Enter your email above first");
+                    toast("Enter your email address above first");
                     return;
                 }
                 auth.sendPasswordReset(e, new AuthManager.Callback() {
-                    @Override public void onSuccess() { toast("Reset link sent to " + e); }
+                    @Override public void onSuccess() { toast("Password reset link sent to " + e); }
                     @Override public void onError(String m) { toast(m); }
                 });
             });
@@ -140,17 +133,22 @@ public class AuthScreen {
             if (signUpMode) auth.signUpWithEmail(e, p, cb);
             else auth.signInWithEmail(e, p, cb);
         });
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
-        blp.setMargins(0, dp(a, 10), 0, dp(a, 4));
-        form.addView(primaryBtn, blp);
+        form.addView(primaryBtn, lp(a, 4, 4));
 
-        // ----- switch mode -----
+        // Divider Below Primary Login Button
+        form.addView(buildDivider("OR"));
+
+        // Professional Google Button Below Login
+        googleBtn = buildGoogleButton();
+        form.addView(googleBtn, new LinearLayout.LayoutParams(-1, dp(a, 50)));
+
+        // Switch Mode
         TextView toggle = text(a, signUpMode
-                ? "Already have an account?  Log in"
-                : "New here?  Create an account", 14, ACCENT);
+                ? "Already have an account? Log in"
+                : "Don't have an account? Create account", 13, ACCENT);
         toggle.setTypeface(null, 1);
         toggle.setGravity(Gravity.CENTER);
-        toggle.setPadding(dp(a, 4), dp(a, 14), dp(a, 4), dp(a, 6));
+        toggle.setPadding(dp(a, 4), dp(a, 16), dp(a, 4), dp(a, 4));
         toggle.setOnClickListener(v -> {
             savedEmail = email.getText().toString().trim();
             signUpMode = !signUpMode;
@@ -158,11 +156,12 @@ public class AuthScreen {
         });
         form.addView(toggle);
 
-        container.addView(form, lp(a, 0, 10));
+        container.addView(form, lp(a, 0, 12));
+        animateEntrance(container);
     }
 
     private String label() {
-        return signUpMode ? "CREATE ACCOUNT" : "LOG IN";
+        return signUpMode ? "Create Store Account" : "Log In";
     }
 
     private AuthManager.Callback callback() {
@@ -179,18 +178,18 @@ public class AuthScreen {
         LinearLayout btn = new LinearLayout(a);
         btn.setOrientation(LinearLayout.HORIZONTAL);
         btn.setGravity(Gravity.CENTER);
-        GradientDrawable bg = rounded(a, 0xFFFFFFFF, 16);
-        bg.setStroke(dp(a, 1), 0xFFD9CDEB);
-        btn.setBackground(bg);
+        btn.setBackground(ripple(a, SURFACE, BORDER, 12));
         btn.setClickable(true);
         btn.setFocusable(true);
+        attachSpring(btn);
 
-        TextView g = text(a, "G", 20, 0xFF4285F4);
-        g.setTypeface(null, 1);
-        btn.addView(g);
-        TextView t = text(a, "Continue with Google", 15, INK);
+        ImageView gIcon = new ImageView(a);
+        gIcon.setImageDrawable(googleLogoDrawable(a, 20));
+        btn.addView(gIcon, new LinearLayout.LayoutParams(dp(a, 20), dp(a, 20)));
+
+        TextView t = text(a, "Continue with Google", 14, INK);
         t.setTypeface(null, 1);
-        t.setPadding(dp(a, 10), 0, 0, 0);
+        t.setPadding(dp(a, 12), 0, 0, 0);
         btn.addView(t);
 
         btn.setOnClickListener(v -> {
@@ -204,13 +203,14 @@ public class AuthScreen {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(a, 14), 0, dp(a, 8));
+        row.setPadding(0, dp(a, 12), 0, dp(a, 12));
 
         View l1 = new View(a);
         l1.setBackgroundColor(DIVIDER);
         row.addView(l1, new LinearLayout.LayoutParams(0, dp(a, 1), 1));
-        TextView t = text(a, label, 12, MUTED);
-        t.setPadding(dp(a, 10), 0, dp(a, 10), 0);
+        TextView t = text(a, label, 11, MUTED);
+        t.setTypeface(null, 1);
+        t.setPadding(dp(a, 12), 0, dp(a, 12), 0);
         row.addView(t);
         View l2 = new View(a);
         l2.setBackgroundColor(DIVIDER);
@@ -230,6 +230,6 @@ public class AuthScreen {
     }
 
     private void toast(String m) {
-        Toast.makeText(a, m == null ? "Something went wrong" : m, Toast.LENGTH_LONG).show();
+        Toast.makeText(a, m == null ? "Something went wrong" : m, Toast.LENGTH_SHORT).show();
     }
 }
