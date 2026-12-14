@@ -1,4 +1,2 @@
+﻿app/build/
 app/google-services.json
-.gradle
-/build
-local.properties
