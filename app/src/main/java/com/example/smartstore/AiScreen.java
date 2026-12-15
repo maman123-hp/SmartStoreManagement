@@ -4,14 +4,13 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.text.InputType;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -66,8 +65,7 @@ public class AiScreen {
     public View createView() {
         a.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
-        LinearLayout root = new LinearLayout(a);
-        root.setOrientation(LinearLayout.VERTICAL);
+        View root = LayoutInflater.from(a).inflate(R.layout.screen_ai, null, false);
         root.setBackgroundColor(BG);
 
         // Apply exact keyboard (IME) bottom inset so input bar ALWAYS sits above the keyboard
@@ -82,65 +80,31 @@ public class AiScreen {
             return windowInsets;
         });
 
-        // Executive AI Header
-        LinearLayout header = new LinearLayout(a);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(a, 16), dp(a, 12), dp(a, 12), dp(a, 12));
+        LinearLayout header = root.findViewById(R.id.aiHeader);
+        TextView avatar = root.findViewById(R.id.tvAiAvatar);
+        TextView clear = root.findViewById(R.id.btnAiReset);
+        chatScroll = root.findViewById(R.id.aiChatScroll);
+        chatBox = root.findViewById(R.id.aiChatBox);
+        LinearLayout chips = root.findViewById(R.id.aiChipsRow);
+        LinearLayout bar = root.findViewById(R.id.aiInputBar);
+        EditText input = root.findViewById(R.id.etAiInput);
+        TextView sendBtn = root.findViewById(R.id.btnAiSend);
+
+        // Apply UiKit gradients, rounded corners & springs
         header.setBackground(gradient(a, G_AI, 16));
-        header.setElevation(dp(a, 3));
-
-        TextView avatar = text(a, "✦", 18, 0xFFFFFFFF);
-        avatar.setGravity(Gravity.CENTER);
         avatar.setBackground(rounded(a, 0x26FFFFFF, 12));
-        header.addView(avatar, new LinearLayout.LayoutParams(dp(a, 38), dp(a, 38)));
-
-        LinearLayout titles = new LinearLayout(a);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView t1 = text(a, "Store Intelligence", 15, 0xFFFFFFFF);
-        t1.setTypeface(Typeface.DEFAULT_BOLD);
-        TextView t2 = text(a, "Inventory, Profit & Credit Analytics", 11, 0xFFE2E8F0);
-        t2.setPadding(0, dp(a, 1), 0, 0);
-        titles.addView(t1);
-        titles.addView(t2);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1);
-        tlp.setMargins(dp(a, 12), 0, dp(a, 8), 0);
-        header.addView(titles, tlp);
-
-        TextView clear = text(a, "Reset", 12, 0xFFFFFFFF);
-        clear.setTypeface(Typeface.DEFAULT_BOLD);
-        clear.setGravity(Gravity.CENTER);
-        clear.setPadding(dp(a, 10), dp(a, 6), dp(a, 10), dp(a, 6));
         clear.setBackground(ripple(a, 0x22FFFFFF, 0, 10));
-        clear.setClickable(true);
         attachSpring(clear);
+        bar.setBackground(outlined(a, SURFACE, BORDER, 24));
+        sendBtn.setBackground(ripple(a, ACCENT, 0, 20));
+        attachSpring(sendBtn);
+
         clear.setOnClickListener(v -> {
             chat.clear();
             renderChat();
         });
-        header.addView(clear);
-
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
-        hlp.setMargins(dp(a, 14), dp(a, 8), dp(a, 14), dp(a, 4));
-        root.addView(header, hlp);
-
-        // Chat Messages Area
-        chatScroll = new ScrollView(a);
-        chatScroll.setVerticalScrollBarEnabled(false);
-        chatBox = new LinearLayout(a);
-        chatBox.setOrientation(LinearLayout.VERTICAL);
-        chatBox.setPadding(dp(a, 14), dp(a, 6), dp(a, 14), dp(a, 10));
-        chatScroll.addView(chatBox);
-        root.addView(chatScroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         // Quick Analytical Prompts
-        HorizontalScrollView hs = new HorizontalScrollView(a);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.setClipToPadding(false);
-        LinearLayout chips = new LinearLayout(a);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        chips.setPadding(dp(a, 14), dp(a, 4), dp(a, 14), dp(a, 6));
-
         addChip(chips, "Profit & Revenue", () -> send("Give me a summary of my sales, profit and credit."));
         addChip(chips, "Restock Priority", () -> send("Which products should I restock first?"));
         addChip(chips, "Pending Receivables", () -> send("Which customers owe me money?"));
@@ -151,30 +115,6 @@ public class AiScreen {
             chat.add(new String[]{"assistant", AiInsights.forecast(sales, products)});
             renderChat();
         });
-        hs.addView(chips);
-        root.addView(hs, new LinearLayout.LayoutParams(-1, -2));
-
-        // Input Composer Bar
-        LinearLayout bar = new LinearLayout(a);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(a, 12), dp(a, 4), dp(a, 6), dp(a, 4));
-        bar.setBackground(outlined(a, SURFACE, BORDER, 24));
-        bar.setElevation(dp(a, 3));
-
-        EditText input = new EditText(a);
-        input.setHint("Ask in English, Roman Urdu, or Urdu...");
-        input.setHintTextColor(MUTED);
-        input.setTextColor(INK);
-        input.setTextSize(15);
-        input.setBackground(null);
-        input.setMinHeight(dp(a, 44));
-        input.setGravity(Gravity.CENTER_VERTICAL);
-        input.setSingleLine(false);
-        input.setMaxLines(3);
-        input.setImeOptions(EditorInfo.IME_ACTION_SEND);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setPadding(dp(a, 4), dp(a, 8), dp(a, 8), dp(a, 8));
 
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
@@ -188,14 +128,6 @@ public class AiScreen {
             return false;
         });
 
-        bar.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
-
-        TextView sendBtn = text(a, "↑", 18, 0xFFFFFFFF);
-        sendBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        sendBtn.setGravity(Gravity.CENTER);
-        sendBtn.setBackground(ripple(a, ACCENT, 0, 20));
-        sendBtn.setClickable(true);
-        attachSpring(sendBtn);
         sendBtn.setOnClickListener(v -> {
             String q = input.getText().toString().trim();
             if (q.isEmpty()) return;
@@ -204,11 +136,6 @@ public class AiScreen {
             if (imm != null) imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
             send(q);
         });
-        bar.addView(sendBtn, new LinearLayout.LayoutParams(dp(a, 40), dp(a, 40)));
-
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
-        blp.setMargins(dp(a, 14), 0, dp(a, 14), dp(a, 12));
-        root.addView(bar, blp);
 
         renderChat();
         startListeners();
