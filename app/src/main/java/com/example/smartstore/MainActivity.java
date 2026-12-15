@@ -288,106 +288,58 @@ public class MainActivity extends AppCompatActivity {
         return et;
     }
 
-    // ---------- BASE LAYOUT ----------
+    // ---------- BASE LAYOUT (XML INFLATED) ----------
     private void base(String title) {
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        setContentView(R.layout.activity_main);
+        root = findViewById(R.id.mainRoot);
         root.setBackgroundColor(BG);
-        root.setFitsSystemWindows(true);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(SURFACE);
-        header.setPadding(dp(this, 8), dp(this, 14), dp(this, 16), dp(this, 12));
+        ImageView backBtn = findViewById(R.id.btnHeaderBack);
+        TextView heading = findViewById(R.id.tvHeaderTitle);
+        bodyFrame = findViewById(R.id.mainBodyFrame);
+        content = findViewById(R.id.mainContent);
 
         boolean showBack = !"home".equals(currentScreen) && !"auth".equals(currentScreen);
-
         if (showBack) {
-            ImageView backBtn = new ImageView(this);
+            backBtn.setVisibility(View.VISIBLE);
             backBtn.setImageDrawable(backArrowDrawable(this, INK, 22));
-            backBtn.setScaleType(ImageView.ScaleType.CENTER);
             backBtn.setBackground(circularRipple(this));
             onTap(backBtn, this::goBack);
-            header.addView(backBtn, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
+        } else {
+            backBtn.setVisibility(View.GONE);
         }
 
-        TextView heading = new TextView(this);
         heading.setText(title);
-        heading.setTextSize(19);
-        heading.setTextColor(INK);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
-        heading.setSingleLine(true);
         heading.setGravity(showBack ? Gravity.START : Gravity.CENTER);
         heading.setPadding(dp(this, showBack ? 8 : 0), 0, 0, 0);
-        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
 
-        root.addView(header);
-
-        View topDivider = new View(this);
-        topDivider.setBackgroundColor(BORDER);
-        root.addView(topDivider, new LinearLayout.LayoutParams(-1, dp(this, 1)));
-
-        bodyFrame = new FrameLayout(this);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setClipToPadding(false);
-
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 88));
-        scroll.addView(content);
-        bodyFrame.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
-
+        FrameLayout outerRing = findViewById(R.id.fabAiRoot);
+        LinearLayout inner = findViewById(R.id.fabAiInner);
         if (!"auth".equals(currentScreen) && !"insights".equals(currentScreen) && !"setup".equals(currentScreen)) {
-            bodyFrame.addView(buildFloatingAiButton());
+            outerRing.setVisibility(View.VISIBLE);
+            GradientDrawable ringBg = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF00C6FF, 0xFF7C3AED, 0xFFEC4899});
+            ringBg.setShape(GradientDrawable.OVAL);
+            outerRing.setBackground(ringBg);
+
+            GradientDrawable innerBg = new GradientDrawable();
+            innerBg.setShape(GradientDrawable.OVAL);
+            innerBg.setColor(SURFACE);
+            inner.setBackground(innerBg);
+
+            onTap(outerRing, this::showInsights);
+        } else {
+            outerRing.setVisibility(View.GONE);
         }
 
-        root.addView(bodyFrame, new LinearLayout.LayoutParams(-1, 0, 1));
-
+        LinearLayout navWrapper = findViewById(R.id.bottomNavWrapper);
         if (!"auth".equals(currentScreen) && !"insights".equals(currentScreen)) {
+            navWrapper.setVisibility(View.VISIBLE);
             addBottomNavigation();
+        } else {
+            navWrapper.setVisibility(View.GONE);
         }
-        setContentView(root);
-    }
-
-    private View buildFloatingAiButton() {
-        FrameLayout outerRing = new FrameLayout(this);
-        GradientDrawable ringBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF00C6FF, 0xFF7C3AED, 0xFFEC4899});
-        ringBg.setShape(GradientDrawable.OVAL);
-        outerRing.setBackground(ringBg);
-        outerRing.setElevation(dp(this, 8));
-        outerRing.setPadding(dp(this, 4), dp(this, 4), dp(this, 4), dp(this, 4));
-        onTap(outerRing, this::showInsights);
-
-        LinearLayout inner = new LinearLayout(this);
-        inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setGravity(Gravity.CENTER);
-        GradientDrawable innerBg = new GradientDrawable();
-        innerBg.setShape(GradientDrawable.OVAL);
-        innerBg.setColor(SURFACE);
-        inner.setBackground(innerBg);
-
-        TextView icon = text(this, "✦", 19, 0xFF7C3AED);
-        icon.setTypeface(Typeface.DEFAULT_BOLD);
-        icon.setGravity(Gravity.CENTER);
-        inner.addView(icon);
-
-        TextView lbl = text(this, "AI", 9, INK);
-        lbl.setTypeface(Typeface.DEFAULT_BOLD);
-        lbl.setGravity(Gravity.CENTER);
-        inner.addView(lbl);
-
-        outerRing.addView(inner, new FrameLayout.LayoutParams(-1, -1));
-
-        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(dp(this, 56), dp(this, 56));
-        flp.gravity = Gravity.BOTTOM | Gravity.END;
-        flp.setMargins(0, 0, dp(this, 18), dp(this, 18));
-        outerRing.setLayoutParams(flp);
-        return outerRing;
     }
 
     private void goBack() {
@@ -429,22 +381,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void addBottomNavigation() {
-        View divider = new View(this);
-        divider.setBackgroundColor(BORDER);
-        root.addView(divider, new LinearLayout.LayoutParams(-1, dp(this, 1)));
-
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setGravity(Gravity.CENTER);
-        nav.setBackgroundColor(SURFACE);
-        nav.setPadding(dp(this, 12), dp(this, 6), dp(this, 12), dp(this, 8));
-        nav.setElevation(dp(this, 8));
-
+        LinearLayout nav = findViewById(R.id.bottomNavBar);
+        nav.removeAllViews();
         nav.addView(navItem("⌂", "Home", "home", this::showHome));
         nav.addView(navItem("▤", "Notes", "notes", this::showNotes));
         nav.addView(navItem("♙", "My Profile", "profile", this::showProfile));
-
-        root.addView(nav, new LinearLayout.LayoutParams(-1, dp(this, 64)));
     }
 
     private View navItem(String icon, String label, String screen, Runnable action) {
@@ -1130,92 +1071,66 @@ public class MainActivity extends AppCompatActivity {
         addToContent(form, 0, 10);
     }
 
-    // ---------- HOME ----------
+    // ---------- HOME (XML INFLATED) ----------
     private void showHome() {
         stopListeners();
         currentScreen = "home";
         base("Smart Store");
 
-        LinearLayout headerCard = heroCard();
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        View homeView = getLayoutInflater().inflate(R.layout.screen_home, content, false);
+        content.addView(homeView);
 
-        LinearLayout titleCol = new LinearLayout(this);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        titleCol.addView(text(this, storeName, 22, 0xFFFFFFFF));
-        TextView storeSub = text(this, storeType + " • Live Store Overview", 13, 0xFFCBD5E1);
-        storeSub.setPadding(0, dp(this, 3), 0, 0);
-        titleCol.addView(storeSub);
-        topRow.addView(titleCol, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout headerCard = homeView.findViewById(R.id.homeHeroCard);
+        headerCard.setBackground(gradient(this, G_BRAND, 18));
 
-        TextView quickPos = text(this, "+ New Sale", 13, ACCENT);
-        quickPos.setTypeface(Typeface.DEFAULT_BOLD);
-        quickPos.setPadding(dp(this, 14), dp(this, 9), dp(this, 14), dp(this, 9));
+        TextView nameTv = homeView.findViewById(R.id.tvHomeStoreName);
+        TextView subTv = homeView.findViewById(R.id.tvHomeStoreSub);
+        TextView quickPos = homeView.findViewById(R.id.btnHomeQuickSale);
+        nameTv.setText(storeName);
+        subTv.setText(storeType + " • Live Store Overview");
         quickPos.setBackground(ripple(this, SURFACE, 0, 12));
         onTap(quickPos, this::showSale);
-        topRow.addView(quickPos);
 
-        headerCard.addView(topRow);
-        addToContent(headerCard, 0, 12);
+        LinearLayout overview = homeView.findViewById(R.id.homePulseCard);
+        overview.setBackground(outlined(this, SURFACE, BORDER, 16));
 
-        LinearLayout overview = card(this);
-        TextView ot = new TextView(this);
-        ot.setText("LIVE STORE PULSE (TAP TO VIEW)");
-        ot.setTextSize(11);
-        ot.setTextColor(MUTED);
-        ot.setTypeface(Typeface.DEFAULT_BOLD);
-        ot.setLetterSpacing(0.08f);
-        overview.addView(ot);
+        View colProducts = homeView.findViewById(R.id.colHomeProducts);
+        View colSales = homeView.findViewById(R.id.colHomeSales);
+        View colLow = homeView.findViewById(R.id.colHomeLow);
+        colProducts.setBackground(ripple(this, SURFACE, 0, 10));
+        colSales.setBackground(ripple(this, SURFACE, 0, 10));
+        colLow.setBackground(ripple(this, SURFACE, 0, 10));
+        onTap(colProducts, () -> showProductList(false, "home"));
+        onTap(colSales, () -> showReports("home"));
+        onTap(colLow, () -> showProductList(true, "home"));
 
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, dp(this, 12), 0, dp(this, 12));
-        TextView productsNum = statColumn(row, "0", "Total Items", ACCENT, () -> showProductList(false, "home"));
-        row.addView(verticalDivider());
-        TextView salesNum = statColumn(row, "0", "Sales Done", SUCCESS, () -> showReports("home"));
-        row.addView(verticalDivider());
-        TextView lowNum = statColumn(row, "0", "Low Stock", WARNING, () -> showProductList(true, "home"));
-        overview.addView(row);
-
-        LinearLayout healthRow = new LinearLayout(this);
-        healthRow.setOrientation(LinearLayout.HORIZONTAL);
-        TextView stockLabel = text(this, "Inventory Health", 12, SUB_INK);
-        stockLabel.setTypeface(Typeface.DEFAULT_BOLD);
-        healthRow.addView(stockLabel, new LinearLayout.LayoutParams(0, -2, 1));
-
-        TextView stockPct = text(this, "0%", 12, ACCENT);
-        stockPct.setTypeface(Typeface.DEFAULT_BOLD);
-        healthRow.addView(stockPct);
-        overview.addView(healthRow);
-
-        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100);
-        bar.setProgress(0);
+        TextView productsNum = homeView.findViewById(R.id.tvHomeProductsCount);
+        TextView salesNum = homeView.findViewById(R.id.tvHomeSalesCount);
+        TextView lowNum = homeView.findViewById(R.id.tvHomeLowCount);
+        TextView stockPct = homeView.findViewById(R.id.tvHomeHealthPct);
+        ProgressBar bar = homeView.findViewById(R.id.pbHomeHealth);
         bar.setProgressTintList(ColorStateList.valueOf(ACCENT));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(ACCENT_SOFT));
-        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(-1, dp(this, 8));
-        barLp.setMargins(0, dp(this, 6), 0, 0);
-        overview.addView(bar, barLp);
-        addToContent(overview, 0, 8);
 
-        sectionHeader("STORE OPERATIONS");
+        LinearLayout tileSale = homeView.findViewById(R.id.tileRecordSale);
+        LinearLayout tileInv = homeView.findViewById(R.id.tileInventory);
+        LinearLayout tileCust = homeView.findViewById(R.id.tileCustomers);
+        LinearLayout tileRep = homeView.findViewById(R.id.tileReports);
 
-        LinearLayout gridRow1 = new LinearLayout(this);
-        gridRow1.setOrientation(LinearLayout.HORIZONTAL);
-        gridRow1.addView(moduleTile("Record Sale", "Billing & receipt", "🛒",
-                ACCENT, ACCENT_SOFT, this::showSale), gridLeftLp());
-        gridRow1.addView(moduleTile("Inventory", "Products & stock", "📦",
-                INFO, INFO_SOFT, this::showProducts), gridRightLp());
-        addToContent(gridRow1, 0, 10);
+        tileSale.setBackground(ripple(this, SURFACE, BORDER, 16));
+        tileInv.setBackground(ripple(this, SURFACE, BORDER, 16));
+        tileCust.setBackground(ripple(this, SURFACE, BORDER, 16));
+        tileRep.setBackground(ripple(this, SURFACE, BORDER, 16));
 
-        LinearLayout gridRow2 = new LinearLayout(this);
-        gridRow2.setOrientation(LinearLayout.HORIZONTAL);
-        gridRow2.addView(moduleTile("Customers", "Ledger & payments", "👥",
-                SUCCESS, SUCCESS_SOFT, () -> showCustomers("home")), gridLeftLp());
-        gridRow2.addView(moduleTile("Reports", "Receipts & analytics", "📊",
-                WARNING, WARNING_SOFT, () -> showReports("home")), gridRightLp());
-        addToContent(gridRow2, 0, 10);
+        homeView.findViewById(R.id.icTileSale).setBackground(rounded(this, ACCENT_SOFT, 12));
+        homeView.findViewById(R.id.icTileInventory).setBackground(rounded(this, INFO_SOFT, 12));
+        homeView.findViewById(R.id.icTileCustomers).setBackground(rounded(this, SUCCESS_SOFT, 12));
+        homeView.findViewById(R.id.icTileReports).setBackground(rounded(this, WARNING_SOFT, 12));
+
+        onTap(tileSale, this::showSale);
+        onTap(tileInv, this::showProducts);
+        onTap(tileCust, () -> showCustomers("home"));
+        onTap(tileRep, () -> showReports("home"));
 
         productsRegistration = repo.listenProducts((snap, err) -> {
             if (err != null || snap == null || !"home".equals(currentScreen)) return;
@@ -1249,28 +1164,6 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
         lp.setMargins(dp(this, 5), 0, 0, 0);
         return lp;
-    }
-
-    private View moduleTile(String title, String subtitle, String icon,
-                            int tint, int softBg, Runnable action) {
-        LinearLayout tile = new LinearLayout(this);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setPadding(dp(this, 16), dp(this, 16), dp(this, 16), dp(this, 16));
-        tile.setBackground(ripple(this, SURFACE, BORDER, 16));
-        tile.setElevation(dp(this, 2));
-        onTap(tile, action);
-
-        tile.addView(iconBox(icon, tint, softBg, 46));
-
-        TextView t = text(this, title, 16, INK);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(this, 12), 0, dp(this, 2));
-        tile.addView(t);
-
-        TextView s = text(this, subtitle, 12, MUTED);
-        s.setSingleLine(true);
-        tile.addView(s);
-        return tile;
     }
 
     private TextView statColumn(LinearLayout parent, String value, String label, int color, Runnable onClick) {
@@ -2652,15 +2545,15 @@ public class MainActivity extends AppCompatActivity {
                 .addOnFailureListener(err -> msg("Failed to delete receipt"));
     }
 
-    // ---------- AI ASSISTANT ----------
+    // ---------- AI ASSISTANT (XML INFLATED) ----------
     private void showInsights() {
         stopListeners();
         currentScreen = "insights";
         base("Store Intelligence");
 
         aiScreen = new AiScreen(this, repo, storeName, storeType, chat);
-        root.removeViewAt(2);
-        root.addView(aiScreen.createView(), 2, new LinearLayout.LayoutParams(-1, 0, 1));
+        bodyFrame.removeAllViews();
+        bodyFrame.addView(aiScreen.createView(), new FrameLayout.LayoutParams(-1, -1));
     }
 
     // ---------- NOTES ----------
@@ -2843,7 +2736,6 @@ public class MainActivity extends AppCompatActivity {
         String email = user == null || user.getEmail() == null ? "" : user.getEmail();
         boolean google = authManager.isGoogleUser();
 
-        // 1. Top Profile Card: Auto-adjusting height so Full Store Name is clearly visible + "Google" or "Mail" badge below
         LinearLayout headerCard = new LinearLayout(this);
         headerCard.setOrientation(LinearLayout.HORIZONTAL);
         headerCard.setGravity(Gravity.CENTER_VERTICAL);
@@ -2867,7 +2759,6 @@ public class MainActivity extends AppCompatActivity {
         nameTv.setLineSpacing(dp(this, 2), 1.0f);
         infoCol.addView(nameTv, new LinearLayout.LayoutParams(-1, -2));
 
-        // Clean "Google" or "Mail" Badge right below Store Name
         LinearLayout badgeWrapper = new LinearLayout(this);
         badgeWrapper.setOrientation(LinearLayout.HORIZONTAL);
         badgeWrapper.setPadding(0, dp(this, 7), 0, 0);
@@ -2881,7 +2772,6 @@ public class MainActivity extends AppCompatActivity {
         headerCard.addView(text(this, "›", 26, MUTED));
         addToContent(headerCard, 0, 12);
 
-        // 2. Separate Settings Card
         addToContent(standaloneActionCard(
                 gearVectorDrawable(ACCENT, 22),
                 ACCENT_SOFT,
@@ -2889,7 +2779,6 @@ public class MainActivity extends AppCompatActivity {
                 "Manage store name, category & logo",
                 this::showProfileSettings), 0, 10);
 
-        // 3. Separate Google / Mail Card
         if (google) {
             addToContent(standaloneActionCard(
                     googleLogoDrawable(22),
@@ -3030,7 +2919,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // ---------- SETTINGS SCREEN (SEPARATE CARDS FOR EACH OPTION) ----------
+    // ---------- SETTINGS SCREEN ----------
     private void showProfileSettings() {
         stopListeners();
         currentScreen = "profile_settings";
