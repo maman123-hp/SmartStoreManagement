@@ -5,6 +5,7 @@
 ### *An Android Point of Sale (POS), Inventory & Customer Credit Ledger Application*
 
 ![Java](https://img.shields.io/badge/JAVA-17%2B-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![XML](https://img.shields.io/badge/UI-JAVA%20%2B%20XML-007ACC?style=for-the-badge&logo=xml&logoColor=white)
 ![Backend](https://img.shields.io/badge/BACKEND-FIREBASE-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
 ![Platform](https://img.shields.io/badge/PLATFORM-ANDROID-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Status](https://img.shields.io/badge/STATUS-COMPLETE-2EA44F?style=for-the-badge)
@@ -17,23 +18,23 @@
 
 ## 📖 About The Project
 
-**SMART STORE MANAGEMENT** is a native Android retail management application built in **Java** with **Firebase Authentication** and per-user **Cloud Firestore** data. Designed to replace manual shop registers, it provides real-time Point of Sale (POS) billing, shareable and gallery-saveable digital receipts, automated stock tracking, customer credit ledgers, and live financial analytics.
+**SMART STORE MANAGEMENT** is a native Android retail management application built with a **Hybrid Java + XML** architecture, **Firebase Authentication**, and per-user **Cloud Firestore** data. Designed to replace manual shop registers, it provides real-time Point of Sale (POS) billing, shareable and gallery-saveable digital receipts, automated stock tracking, customer credit ledgers, and live financial analytics.
 
 ---
 
 ## ✨ Included Features
 
-* Email/password and Google Sign-In registration and login
-* Store name, business type, and custom store logo/avatar setup
-* Live dashboard with inventory health indicator and quick-action tiles
-* Product create, live view, search, low-stock filter, update (price/quantity), and delete
-* Low-stock flags based on each product's threshold
-* Sales transaction with atomic stock decrement and live bill/paid/balance calculation
-* Shareable and gallery-saveable (JPEG) digital receipts for every sale
-* Customer records, outstanding credit, partial/full payment collection, and itemized account ledger history
-* Revenue, received payments, credit and estimated gross-profit totals with Paid/Credit filters
-* Operational store notes manager (create, search, edit, delete)
-* Explainable baseline demand/restock estimate and keyword-based category suggestions
+- Email/password and Google Sign-In registration and login
+- Store name, business type, and custom store logo/avatar setup
+- Live dashboard with inventory health indicator and quick-action tiles
+- Product create, live view, search, low-stock filter, update (price/quantity), and delete
+- Low-stock flags based on each product's threshold
+- Sales transaction with atomic stock decrement and live bill/paid/balance calculation
+- Shareable and gallery-saveable (JPEG) digital receipts for every sale
+- Customer records, outstanding credit, partial/full payment collection, and itemized account ledger history
+- Revenue, received payments, credit and estimated gross-profit totals with Paid/Credit filters
+- Operational store notes manager (create, search, edit, delete)
+- Explainable baseline demand/restock estimate and keyword-based category suggestions
 
 ---
 
@@ -52,40 +53,49 @@
 
 ## 🛠️ Important Implementation Notes
 
-* All store documents are scoped under `users/{uid}/...`; the Firestore rules enforce owner-only access.
-* Sales use a Firestore transaction to verify stock, decrement inventory, create the sale, and increment customer credit together.
-* Store profile fields (`storeName`, `storeType`) are stored on `users/{uid}`.
-* UI screens, modals, and vector drawables are constructed programmatically in Java (`MainActivity`, `UiKit`, `AuthScreen`, `AiScreen`).
-* Currency is currently shown as raw numeric values. Add a store currency setting and locale formatting before production.
-* This is a functional MVP foundation, not a production-certified POS. Add input validation, pagination, date-range filters, offline conflict handling, audit logs, backups, automated tests and accessibility review before deployment.
-* The current forecasting is a transparent heuristic (total historical units / 30) and category suggestion is keyword-based. These are not generative AI or machine-learning models. For real AI, call a Firebase Cloud Function that authenticates the user, aggregates only their store's history, and calls an AI provider using a server-side secret. Never put an AI API key in the Android app.
-* For reliable time-based forecasting, add date-window aggregation (7/30/90 days), seasonality, stockout-aware demand correction and model evaluation. The sample's all-time average is intentionally labelled as a rough proxy.
+- All store documents are scoped under `users/{uid}/...`; the Firestore rules enforce owner-only access.
+- Sales use a Firestore transaction to verify stock, decrement inventory, create the sale, and increment customer credit together.
+- Store profile fields (`storeName`, `storeType`) are stored on `users/{uid}`.
+- **Hybrid Java + XML Architecture:** Core screen layouts (`activity_main.xml`, `screen_home.xml`, `screen_auth.xml`, `screen_ai.xml`) are defined in XML with full Android Studio layout preview support and styled via `res/values/styles.xml`, while dynamic components, modals, and vector drawables are bound and enhanced in Java using `UiKit` helpers (`rounded`, `outlined`).
+- Local Gradle caches, build outputs (`.gradle/`, `build/`, `app/build/`), `local.properties`, and `google-services.json` are excluded from version control via `.gitignore`.
+- Currency is currently shown as raw numeric values. Add a store currency setting and locale formatting before production.
+- This is a functional MVP foundation, not a production-certified POS. Add input validation, pagination, date-range filters, offline conflict handling, audit logs, backups, automated tests and accessibility review before deployment.
+- The current forecasting is a transparent heuristic (total historical units / 30) and category suggestion is keyword-based. These are not generative AI or machine-learning models. For real AI, call a Firebase Cloud Function that authenticates the user, aggregates only their store's history, and calls an AI provider using a server-side secret. Never put an AI API key in the Android app.
+- For reliable time-based forecasting, add date-window aggregation (7/30/90 days), seasonality, stockout-aware demand correction and model evaluation. The sample's all-time average is intentionally labelled as a rough proxy.
 
 ---
 
 ## 🗄️ Suggested Firestore Structure
 
-* `users/{uid}` — store profile
-* `users/{uid}/products/{productId}` — inventory
-* `users/{uid}/customers/{customerId}` — customer balance
-* `users/{uid}/customers/{customerId}/ledger/{entryId}` — chronological credit and payment entries
-* `users/{uid}/sales/{saleId}` — immutable sale snapshot
-* `users/{uid}/notes/{noteId}` — operational store notes
+- `users/{uid}` — store profile
+- `users/{uid}/products/{productId}` — inventory
+- `users/{uid}/customers/{customerId}` — customer balance
+- `users/{uid}/customers/{customerId}/ledger/{entryId}` — chronological credit and payment entries
+- `users/{uid}/sales/{saleId}` — immutable sale snapshot
+- `users/{uid}/notes/{noteId}` — operational store notes
 
 ---
 
 ## 📂 Key Source Files
 
-* `MainActivity.java` — dashboard, POS billing, digital receipt rendering, inventory, customer ledger, reports, and profile settings
-* `AuthScreen.java` & `AuthManager.java` — email/password and Google Sign-In flows
-* `AiScreen.java` & `AiInsights.java` — Store Intelligence assistant and restock heuristics
-* `FirebaseRepository.java` — Firestore queries, snapshot listeners, and atomic transactions
-* `UiKit.java` & `StoreModels.java` — programmatic UI components, vector icons, and data models
+### Java Classes (`app/src/main/java/com/example/smartstore/`)
+- `MainActivity.java` — dashboard, POS billing, digital receipt rendering, inventory, customer ledger, reports, and profile settings (inflates XML layouts)
+- `AuthScreen.java` & `AuthManager.java` — email/password and Google Sign-In flows
+- `AiScreen.java` & `AiInsights.java` — Store Intelligence assistant and restock heuristics
+- `FirebaseRepository.java` — Firestore queries, snapshot listeners, and atomic transactions
+- `UiKit.java` & `StoreModels.java` — UI helper methods (`rounded`, `outlined`), vector icons, and data models
+
+### XML Layouts & Styles (`app/src/main/res/`)
+- `layout/activity_main.xml` — main application shell and header layout
+- `layout/screen_home.xml` — home dashboard layout and quick-action tiles
+- `layout/screen_auth.xml` — authentication (login/register) screen layout
+- `layout/screen_ai.xml` — Store Intelligence / AI assistant chat layout
+- `values/styles.xml` — app theme and layout preview styling
 
 ---
 
 ## 💻 Build Prerequisites
 
-* **JDK:** 17
-* **Android Gradle Plugin:** 8.7.3
-* **IDE & SDK:** Android Studio with Android SDK 35 (`minSdk 24`)
+- **JDK:** 17
+- **Android Gradle Plugin:** 8.7.3
+- **IDE & SDK:** Android Studio with Android SDK 35 (`minSdk 24`)
