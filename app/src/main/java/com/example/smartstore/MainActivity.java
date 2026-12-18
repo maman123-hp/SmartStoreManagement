@@ -6,11 +6,6 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
-import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -24,7 +19,6 @@ import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.Base64;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -35,7 +29,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -53,11 +46,9 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QuerySnapshot;
 
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -98,7 +89,6 @@ public class MainActivity extends AppCompatActivity {
     private String noteSearch = "";
     private String productSearch = "";
     private boolean lowStockOnlyFilter = false;
-    private String salesFilter = "ALL";
 
     private ListenerRegistration productsRegistration;
     private ListenerRegistration customersRegistration;
@@ -577,18 +567,6 @@ public class MainActivity extends AppCompatActivity {
             if (err != null || snap == null || !"home".equals(currentScreen)) return;
             salesNum.setText(String.valueOf(snap.size()));
         });
-    }
-
-    private LinearLayout.LayoutParams gridLeftLp() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.setMargins(0, 0, dp(this, 5), 0);
-        return lp;
-    }
-
-    private LinearLayout.LayoutParams gridRightLp() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.setMargins(dp(this, 5), 0, 0, 0);
-        return lp;
     }
 
     private TextView statColumn(LinearLayout parent, String value, String label, int color, Runnable onClick) {
@@ -1098,308 +1076,33 @@ public class MainActivity extends AppCompatActivity {
         customersReturnScreen = returnToScreen == null ? "home" : returnToScreen;
         base("Customers & Ledger");
 
-        LinearLayout form = card(this);
-        TextView ft = text(this, "Register Customer", 16, INK);
-        ft.setTypeface(Typeface.DEFAULT_BOLD);
-        ft.setPadding(0, 0, 0, dp(this, 6));
-        form.addView(ft);
-        EditText name = safeSaleInput("Customer name", 0);
-        EditText phone = safeSaleInput("Phone number", InputType.TYPE_CLASS_PHONE);
-        form.addView(name); form.addView(phone);
-        MaterialButton addBtn = filledButton(this, "Add Customer", ACCENT);
-        onTap(addBtn, () -> {
-            if (name.getText().toString().trim().isEmpty()) { msg("Enter customer name"); return; }
-            Map c = new HashMap(); c.put("name", name.getText().toString().trim()); c.put("phone", phone.getText().toString().trim()); c.put("balance", 0d);
-            repo.addCustomer(c, t -> {
-                if (isFinishing() || isDestroyed()) return;
-                if (t.isSuccessful()) { msg("Customer added"); name.setText(""); phone.setText(""); }
-                else msg("Could not add customer");
-            });
-        });
-        form.addView(addBtn, lp(this, 6, 4));
-        addToContent(form, 0, 12);
-
-        sectionHeader("CUSTOMER LEDGER");
-        listContainer = new LinearLayout(this);
-        listContainer.setOrientation(LinearLayout.VERTICAL);
-        content.addView(listContainer, new LinearLayout.LayoutParams(-1, -2));
-
-        customersRegistration = repo.listenCustomers((snap, e) -> {
-            if (e != null) { msg(e.getMessage()); return; }
-            customerIds.clear();
-            listContainer.removeAllViews();
-            if (snap == null || snap.isEmpty()) { listContainer.addView(emptyState("No customers registered yet.")); return; }
-
-            for (DocumentSnapshot d : snap.getDocuments()) {
-                String n = d.getString("name") == null ? "Unknown" : d.getString("name");
-                String phoneValue = d.getString("phone") == null ? "" : d.getString("phone");
-                customerIds.put(d.getId(), n);
-                double bal = FirebaseRepository.number(d.get("balance"));
-                boolean hasDebt = bal > 0.005d;
-
-                LinearLayout c = card(this);
-                onTap(c, () -> showCustomerLedgerSheet(d));
-                LinearLayout top = new LinearLayout(this);
-                top.setOrientation(LinearLayout.HORIZONTAL);
-                top.setGravity(Gravity.CENTER_VERTICAL);
-                LinearLayout infoCol = new LinearLayout(this);
-                infoCol.setOrientation(LinearLayout.VERTICAL);
-                TextView nameTv = text(this, n, 16, INK);
-                nameTv.setTypeface(Typeface.DEFAULT_BOLD);
-                infoCol.addView(nameTv);
-                if (!phoneValue.isEmpty()) infoCol.addView(text(this, phoneValue, 12, MUTED));
-                top.addView(infoCol, new LinearLayout.LayoutParams(0, -2, 1));
-                top.addView(hasDebt ? badge(this, "DUE: " + money(bal), DANGER, DANGER_SOFT) : badge(this, "SETTLED", SUCCESS, SUCCESS_SOFT));
-                TextView menuButton = text(this, "⋮", 22, MUTED);
-                menuButton.setGravity(Gravity.CENTER);
-                onTap(menuButton, () -> showCustomerMenu(menuButton, d));
-                top.addView(menuButton, new LinearLayout.LayoutParams(dp(this, 36), dp(this, 36)));
-                c.addView(top);
-
-                LinearLayout actions = new LinearLayout(this);
-                actions.setOrientation(LinearLayout.HORIZONTAL);
-                actions.setPadding(0, dp(this, 12), 0, 0);
-                actionPill(actions, "View Ledger", ACCENT, ACCENT_SOFT, () -> showCustomerLedgerSheet(d), true);
-                actionPill(actions, "Receive Payment", SUCCESS, SUCCESS_SOFT, () -> showPaymentSheet(d), false);
-                c.addView(actions);
-                addCard(listContainer, c);
-            }
-        });
-    }
-
-    private void showCustomerLedgerSheet(DocumentSnapshot customer) {
-        if (isFinishing() || isDestroyed()) return;
-        String name = customer.getString("name") == null ? "Customer" : customer.getString("name");
-        double currentBal = FirebaseRepository.number(customer.get("balance"));
-        SheetHolder sh = openSheet(name + " — Ledger History");
-
-        LinearLayout balCard = new LinearLayout(this);
-        balCard.setOrientation(LinearLayout.HORIZONTAL);
-        balCard.setGravity(Gravity.CENTER_VERTICAL);
-        balCard.setPadding(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 12));
-        balCard.setBackground(outlined(this, currentBal > 0.005d ? DANGER_SOFT : SUCCESS_SOFT, currentBal > 0.005d ? DANGER : SUCCESS, 12));
-        TextView bLbl = text(this, "Current Pending Balance", 13, INK);
-        bLbl.setTypeface(Typeface.DEFAULT_BOLD);
-        balCard.addView(bLbl, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView bVal = text(this, money(currentBal), 17, currentBal > 0.005d ? DANGER : SUCCESS);
-        bVal.setTypeface(Typeface.DEFAULT_BOLD);
-        balCard.addView(bVal);
-        sh.container.addView(balCard, lp(this, 0, 10));
-
-        ScrollView sv = new ScrollView(this);
-        sv.setVerticalScrollBarEnabled(false);
-        LinearLayout entriesList = new LinearLayout(this);
-        entriesList.setOrientation(LinearLayout.VERTICAL);
-        entriesList.addView(text(this, "Loading transaction history...", 13, MUTED));
-        sv.addView(entriesList);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, dp(this, 240));
-        slp.setMargins(0, 0, 0, dp(this, 12));
-        sh.container.addView(sv, slp);
-
-        SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy • hh:mm a", Locale.US);
-        StringBuilder shareLedger = new StringBuilder();
-        shareLedger.append(storeName.toUpperCase(Locale.ROOT)).append(" — ACCOUNT STATEMENT\nCustomer: ").append(name)
-                .append("\nCurrent Due Balance: ").append(money(currentBal)).append("\n------------------------\n");
-
-        ListenerRegistration reg = repo.listenCustomerLedger(customer.getId(), (snap, err) -> {
-            entriesList.removeAllViews();
-            if (err != null || snap == null || snap.isEmpty()) { entriesList.addView(emptyState("No credit or payment records found yet.")); return; }
-            int idx = 0;
-            for (DocumentSnapshot d : snap.getDocuments()) {
-                String type = d.getString("type"), title = d.getString("title");
-                double amt = FirebaseRepository.number(d.get("amount")), balAfter = FirebaseRepository.number(d.get("balanceAfter"));
-                Timestamp ts = d.getTimestamp("createdAt");
-                String when = ts != null ? sdf.format(ts.toDate()) : "Recent";
-                boolean isCredit = "CREDIT".equals(type);
-                if (idx++ < 8) shareLedger.append(isCredit ? "+ Credit: " : "- Paid: ").append(money(amt)).append(" (").append(title == null ? "" : title).append(")\n");
-
-                LinearLayout row = new LinearLayout(this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
-                row.setBackground(outlined(this, BG, BORDER, 10));
-                LinearLayout left = new LinearLayout(this);
-                left.setOrientation(LinearLayout.VERTICAL);
-                TextView t1 = text(this, title == null ? (isCredit ? "Credit Sale" : "Payment") : title, 14, INK);
-                t1.setTypeface(Typeface.DEFAULT_BOLD);
-                left.addView(t1);
-                left.addView(text(this, when + " • Bal: " + money(balAfter), 11, MUTED));
-                row.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
-                TextView amtTv = text(this, (isCredit ? "+" : "-") + money(amt), 14, isCredit ? DANGER : SUCCESS);
-                amtTv.setTypeface(Typeface.DEFAULT_BOLD);
-                row.addView(amtTv);
-                entriesList.addView(row, lp(this, 0, 8));
-            }
-        });
-        sh.dialog.setOnDismissListener(dialog -> { if (reg != null) reg.remove(); });
-        MaterialButton shareStmtBtn = filledButton(this, "Share Statement", ACCENT);
-        onTap(shareStmtBtn, () -> ReceiptHelper.shareReceiptAnyApp(this, storeName, shareLedger.toString()));
-        sh.container.addView(shareStmtBtn, lp(this, 0, 4));
-        sh.dialog.show();
-    }
-
-    private void showPaymentSheet(DocumentSnapshot customer) {
-        SheetHolder sh = openSheet("Receive Payment • " + (customer.getString("name") == null ? "" : customer.getString("name")));
-        EditText amount = safeSaleInput("Enter amount received", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        sh.container.addView(amount);
-        MaterialButton confirm = filledButton(this, "Record Payment", SUCCESS);
-        onTap(confirm, () -> {
-            double value = parseSafeDouble(amount.getText().toString(), -1);
-            if (value <= 0) { msg("Enter a valid amount"); return; }
-            repo.recordPayment(customer.getId(), value, task -> {
-                if (task.isSuccessful()) { applyCollectedPaymentToSales(customer.getId(), value); msg("Payment recorded"); }
-                else msg("Failed: " + (task.getException() == null ? "Error" : task.getException().getMessage()));
-            });
-            sh.dialog.dismiss();
-        });
-        sh.container.addView(confirm, lp(this, 8, 4));
-        sh.dialog.show();
-    }
-
-    private void applyCollectedPaymentToSales(String customerId, double paymentAmount) {
-        FirebaseUser user = repo.auth().getCurrentUser();
-        if (user == null || customerId == null || customerId.isEmpty() || paymentAmount <= 0) return;
-        db.collection("users").document(user.getUid()).collection("sales").whereEqualTo("customerId", customerId).get()
-                .addOnSuccessListener(snap -> {
-                    if (snap == null || snap.isEmpty()) return;
-                    List<DocumentSnapshot> creditSales = new ArrayList<>();
-                    for (DocumentSnapshot d : snap.getDocuments()) {
-                        Map row = d.getData(); if (row == null) continue;
-                        double total = row.containsKey("total") ? FirebaseRepository.number(row.get("total")) : FirebaseRepository.number(row.get("quantity")) * FirebaseRepository.number(row.get("unitPrice"));
-                        double credit = row.containsKey("credit") ? FirebaseRepository.number(row.get("credit")) : Math.max(0d, total - FirebaseRepository.number(row.get("paid")));
-                        if (credit > 0.005d) creditSales.add(d);
-                    }
-                    Collections.sort(creditSales, (a, b) -> {
-                        Timestamp t1 = a.getTimestamp("createdAt"), t2 = b.getTimestamp("createdAt");
-                        if (t1 == null && t2 == null) return 0; if (t1 == null) return -1; if (t2 == null) return 1;
-                        return t1.compareTo(t2);
-                    });
-                    double remaining = paymentAmount;
-                    for (DocumentSnapshot d : creditSales) {
-                        if (remaining <= 0.005d) break;
-                        Map row = d.getData(); if (row == null) continue;
-                        double total = row.containsKey("total") ? FirebaseRepository.number(row.get("total")) : FirebaseRepository.number(row.get("quantity")) * FirebaseRepository.number(row.get("unitPrice"));
-                        double paid = FirebaseRepository.number(row.get("paid"));
-                        double credit = row.containsKey("credit") ? FirebaseRepository.number(row.get("credit")) : Math.max(0d, total - paid);
-                        double settle = Math.min(remaining, credit);
-                        Map upd = new HashMap();
-                        upd.put("paid", paid + settle);
-                        upd.put("credit", Math.max(0d, credit - settle) < 0.005d ? 0d : Math.max(0d, credit - settle));
-                        d.getReference().update(upd);
-                        remaining -= settle;
-                    }
-                });
-    }
-
-    private void showCustomerMenu(View anchor, DocumentSnapshot customer) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add("View Ledger History");
-        menu.getMenu().add("Receive Payment");
-        menu.getMenu().add("Delete Customer");
-        menu.setOnMenuItemClickListener(item -> {
-            vibrateLight(anchor);
-            String title = item.getTitle().toString();
-            if ("View Ledger History".equals(title)) showCustomerLedgerSheet(customer);
-            else if ("Receive Payment".equals(title)) showPaymentSheet(customer);
-            else new AlertDialog.Builder(this).setTitle("Delete Customer").setMessage("Remove this customer?")
-                        .setPositiveButton("Delete", (d, w) -> repo.deleteCustomer(customer.getId(), t -> msg(t.isSuccessful() ? "Deleted" : "Failed")))
-                        .setNegativeButton("Cancel", null).show();
-            return true;
-        });
-        menu.show();
+        CustomersScreen screen = new CustomersScreen(
+                this, repo, db, storeName, customerIds,
+                new CustomersScreen.Callback() {
+                    @Override public void onTap(View v, Runnable action) { MainActivity.this.onTap(v, action); }
+                    @Override public void onVibrate(View v) { vibrateLight(v); }
+                    @Override public void onMsg(String message) { msg(message); }
+                }
+        );
+        customersRegistration = screen.renderInto(content);
     }
 
     private void showReports(String returnToScreen) {
         stopListeners();
         currentScreen = "reports";
         reportsReturnScreen = returnToScreen == null ? "home" : returnToScreen;
-        salesFilter = "ALL";
         base("Reports & Analytics");
 
-        LinearLayout metrics = new LinearLayout(this); metrics.setOrientation(LinearLayout.VERTICAL);
-        content.addView(metrics, new LinearLayout.LayoutParams(-1, -2));
-        sectionHeader("TRANSACTION HISTORY");
-
-        LinearLayout filters = new LinearLayout(this);
-        filters.setOrientation(LinearLayout.HORIZONTAL);
-        filters.setPadding(0, dp(this, 2), 0, dp(this, 10));
-        TextView fAll = filterTab("All", true), fPaid = filterTab("Paid", false), fCred = filterTab("Credit", false);
-        filters.addView(fAll); filters.addView(fPaid); filters.addView(fCred);
-        content.addView(filters);
-
-        LinearLayout salesList = new LinearLayout(this); salesList.setOrientation(LinearLayout.VERTICAL);
-        content.addView(salesList, new LinearLayout.LayoutParams(-1, -2));
-
-        Runnable[] rerender = new Runnable[1];
-        onTap(fAll, () -> { salesFilter = "ALL"; styleFilterTab(fAll, true); styleFilterTab(fPaid, false); styleFilterTab(fCred, false); if (rerender[0] != null) rerender[0].run(); });
-        onTap(fPaid, () -> { salesFilter = "PAID"; styleFilterTab(fAll, false); styleFilterTab(fPaid, true); styleFilterTab(fCred, false); if (rerender[0] != null) rerender[0].run(); });
-        onTap(fCred, () -> { salesFilter = "CREDIT"; styleFilterTab(fAll, false); styleFilterTab(fPaid, false); styleFilterTab(fCred, true); if (rerender[0] != null) rerender[0].run(); });
-
-        salesRegistration = repo.listenSales((snap, e) -> {
-            if (e != null) { msg("Error: " + e.getMessage()); return; }
-            rerender[0] = () -> {
-                double revenue = 0, profit = 0, paid = 0, credit = 0; int count = 0, shown = 0;
-                metrics.removeAllViews(); salesList.removeAllViews();
-                if (snap != null) {
-                    for (DocumentSnapshot d : snap.getDocuments()) {
-                        Map row = d.getData(); if (row == null) continue;
-                        double qty = FirebaseRepository.number(row.get("quantity")), unitPrice = FirebaseRepository.number(row.get("unitPrice")), unitCost = FirebaseRepository.number(row.get("unitCost"));
-                        double saleTotal = row.containsKey("total") ? FirebaseRepository.number(row.get("total")) : qty * unitPrice;
-                        double saleProfit = row.containsKey("grossProfit") ? FirebaseRepository.number(row.get("grossProfit")) : qty * (unitPrice - unitCost);
-                        double salePaid = FirebaseRepository.number(row.get("paid"));
-                        double saleCredit = row.containsKey("credit") ? FirebaseRepository.number(row.get("credit")) : Math.max(0, saleTotal - salePaid);
-                        if (saleCredit < 0.005d) saleCredit = 0d;
-                        revenue += saleTotal; profit += saleProfit; paid += salePaid; credit += saleCredit; count++;
-                        if ("PAID".equals(salesFilter) && saleCredit > 0) continue;
-                        if ("CREDIT".equals(salesFilter) && saleCredit <= 0) continue;
-                        shown++;
-
-                        String productName = row.get("productName") == null ? "Unknown" : String.valueOf(row.get("productName"));
-                        LinearLayout c = card(this); onTap(c, () -> openSavedReceiptFromDoc(d));
-                        LinearLayout top = new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(Gravity.CENTER_VERTICAL);
-                        TextView pTitle = text(this, productName + " (×" + qtyText(qty) + ")", 15, INK); pTitle.setTypeface(Typeface.DEFAULT_BOLD);
-                        top.addView(pTitle, new LinearLayout.LayoutParams(0, -2, 1));
-                        top.addView(saleCredit > 0 ? badge(this, "DUE: " + money(saleCredit), WARNING, WARNING_SOFT) : badge(this, "PAID", SUCCESS, SUCCESS_SOFT));
-                        TextView menuBtn = text(this, "⋮", 22, MUTED); menuBtn.setGravity(Gravity.CENTER);
-                        onTap(menuBtn, () -> showSaleOptionsMenu(menuBtn, d));
-                        top.addView(menuBtn, new LinearLayout.LayoutParams(dp(this, 34), dp(this, 34)));
-                        c.addView(top);
-
-                        LinearLayout breakdown = new LinearLayout(this); breakdown.setOrientation(LinearLayout.HORIZONTAL);
-                        breakdown.setPadding(dp(this, 12), dp(this, 8), dp(this, 12), dp(this, 8)); breakdown.setBackground(rounded(this, BG, 10));
-                        TextView t1 = text(this, "Bill: " + money(saleTotal) + "  |  Paid: " + money(salePaid), 12, INK); t1.setTypeface(Typeface.DEFAULT_BOLD);
-                        breakdown.addView(t1, new LinearLayout.LayoutParams(0, -2, 1));
-                        TextView t2 = text(this, "Profit: +" + money(saleProfit), 12, SUCCESS); t2.setTypeface(Typeface.DEFAULT_BOLD);
-                        breakdown.addView(t2);
-                        c.addView(breakdown, lp(this, 8, 0));
-                        addCard(salesList, c);
-                    }
+        ReportsScreen screen = new ReportsScreen(
+                this, repo,
+                new ReportsScreen.Callback() {
+                    @Override public void onOpenReceipt(DocumentSnapshot sale) { openSavedReceiptFromDoc(sale); }
+                    @Override public void onTap(View v, Runnable action) { MainActivity.this.onTap(v, action); }
+                    @Override public void onVibrate(View v) { vibrateLight(v); }
+                    @Override public void onMsg(String message) { msg(message); }
                 }
-                LinearLayout r1 = new LinearLayout(this); r1.setOrientation(LinearLayout.HORIZONTAL);
-                r1.addView(kpiBox("REVENUE", money(revenue), count + " sales", ACCENT), gridLeftLp());
-                r1.addView(kpiBox("GROSS PROFIT", money(profit), "Net margin", SUCCESS), gridRightLp());
-                metrics.addView(r1);
-                LinearLayout r2 = new LinearLayout(this); r2.setOrientation(LinearLayout.HORIZONTAL);
-                r2.addView(kpiBox("CASH RECEIVED", money(paid), "Settled", INFO), gridLeftLp());
-                r2.addView(kpiBox("PENDING CREDIT", money(credit), "Receivables", DANGER), gridRightLp());
-                metrics.addView(r2, lp(this, 10, 6));
-                if (shown == 0) salesList.addView(emptyState("No transactions in this category."));
-            };
-            rerender[0].run();
-        });
-    }
-
-    private void showSaleOptionsMenu(View anchor, DocumentSnapshot sale) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add("View Receipt"); menu.getMenu().add("Delete"); menu.getMenu().add("Cancel");
-        menu.setOnMenuItemClickListener(item -> {
-            vibrateLight(anchor);
-            String choice = item.getTitle().toString();
-            if ("View Receipt".equals(choice)) openSavedReceiptFromDoc(sale);
-            else if ("Delete".equals(choice)) confirmDeleteSale(sale);
-            return true;
-        });
-        menu.show();
+        );
+        salesRegistration = screen.renderInto(content);
     }
 
     private void openSavedReceiptFromDoc(DocumentSnapshot sale) {
@@ -1424,30 +1127,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         showDigitalReceiptSheet(productName, "Walk-in Customer", qty, unitPrice, total, paid, credit, dateStr);
-    }
-
-    private LinearLayout kpiBox(String label, String value, String sub, int accent) {
-        LinearLayout box = card(this);
-        TextView l = text(this, label, 10, MUTED); l.setTypeface(Typeface.DEFAULT_BOLD); l.setLetterSpacing(0.06f); box.addView(l);
-        TextView v = text(this, value, 20, accent); v.setTypeface(Typeface.DEFAULT_BOLD); v.setPadding(0, dp(this, 4), 0, dp(this, 2)); box.addView(v);
-        box.addView(text(this, sub, 11, MUTED));
-        return box;
-    }
-
-    private void confirmDeleteSale(DocumentSnapshot sale) {
-        Map row = sale.getData();
-        double total = row == null ? 0 : (row.containsKey("total") ? FirebaseRepository.number(row.get("total")) : FirebaseRepository.number(row.get("quantity")) * FirebaseRepository.number(row.get("unitPrice")));
-        double creditValue = row == null ? 0 : (row.containsKey("credit") ? FirebaseRepository.number(row.get("credit")) : Math.max(0, total - FirebaseRepository.number(row.get("paid"))));
-        if (creditValue > 0.005d) {
-            new AlertDialog.Builder(this).setTitle("Cannot Delete Receipt")
-                    .setMessage("A balance of " + money(creditValue) + " is still unpaid on this receipt.").setPositiveButton("OK", null).show();
-            return;
-        }
-        String name = row == null || row.get("productName") == null ? "this receipt" : String.valueOf(row.get("productName"));
-        new AlertDialog.Builder(this).setTitle("Delete Receipt")
-                .setMessage("Delete \"" + name + "\" receipt? Sold stock will remain deducted.")
-                .setPositiveButton("Delete", (d, w) -> sale.getReference().delete().addOnSuccessListener(x -> msg("Receipt deleted")).addOnFailureListener(err -> msg("Failed")))
-                .setNegativeButton("Cancel", null).show();
     }
 
     private void showInsights() {
@@ -1757,36 +1436,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void saveProfileBitmap(Bitmap bmp) {
-        FirebaseUser user = repo.auth().getCurrentUser();
-        String key = "dp_" + (user == null ? "default" : user.getUid());
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos);
-        getSharedPreferences("smart_store_prefs", MODE_PRIVATE).edit().putString(key, Base64.encodeToString(baos.toByteArray(), Base64.DEFAULT)).apply();
+        ProfileHelper.saveProfileBitmap(this, repo.auth().getCurrentUser(), bmp);
     }
 
     private Bitmap loadProfileBitmap() {
-        FirebaseUser user = repo.auth().getCurrentUser();
-        String encoded = getSharedPreferences("smart_store_prefs", MODE_PRIVATE).getString("dp_" + (user == null ? "default" : user.getUid()), null);
-        if (encoded == null) return null;
-        try { byte[] bytes = Base64.decode(encoded, Base64.DEFAULT); return BitmapFactory.decodeByteArray(bytes, 0, bytes.length); }
-        catch (Exception e) { return null; }
+        return ProfileHelper.loadProfileBitmap(this, repo.auth().getCurrentUser());
     }
 
     private void clearProfileBitmap() {
-        FirebaseUser user = repo.auth().getCurrentUser();
-        getSharedPreferences("smart_store_prefs", MODE_PRIVATE).edit().remove("dp_" + (user == null ? "default" : user.getUid())).apply();
+        ProfileHelper.clearProfileBitmap(this, repo.auth().getCurrentUser());
     }
 
     private Bitmap getCircularBitmap(Bitmap bitmap) {
-        int size = Math.min(bitmap.getWidth(), bitmap.getHeight());
-        Bitmap output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(output);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Rect rect = new Rect(0, 0, size, size);
-        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint);
-        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
-        canvas.drawBitmap(bitmap, rect, rect, paint);
-        return output;
+        return ProfileHelper.getCircularBitmap(bitmap);
     }
 
     private void editStoreField(boolean isName) {
@@ -1870,7 +1532,6 @@ public class MainActivity extends AppCompatActivity {
         return box;
     }
 
-    private String qtyText(double q) { return q == Math.floor(q) ? String.valueOf((long) q) : money(q); }
     private String money(double value) { return String.format(Locale.US, "%.2f", value); }
     private void msg(String s) { if (!isFinishing() && !isDestroyed()) Toast.makeText(this, s == null ? "Something went wrong" : s, Toast.LENGTH_SHORT).show(); }
 
