@@ -14,7 +14,6 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -442,15 +441,6 @@ public class MainActivity extends AppCompatActivity {
         return pill;
     }
 
-    private LinearLayout heroCard() {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(this, 20), dp(this, 20), dp(this, 20), dp(this, 20));
-        c.setBackground(gradient(this, G_BRAND, 18));
-        c.setElevation(dp(this, 4));
-        return c;
-    }
-
     private void addToContent(View v, int topDp, int bottomDp) { content.addView(v, lp(this, topDp, bottomDp)); }
 
     private void sectionHeader(String label) {
@@ -471,17 +461,6 @@ public class MainActivity extends AppCompatActivity {
         return t;
     }
 
-    private TextView iconBox(String icon, int tint, int softBg, int sizeDp) {
-        TextView ic = new TextView(this);
-        ic.setText(icon);
-        ic.setTextSize(Math.round(sizeDp * 0.42f));
-        ic.setTextColor(tint);
-        ic.setGravity(Gravity.CENTER);
-        ic.setBackground(rounded(this, softBg, 12));
-        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(this, sizeDp), dp(this, sizeDp)));
-        return ic;
-    }
-
     private void showAuth() {
         stopListeners();
         currentScreen = "auth";
@@ -494,23 +473,20 @@ public class MainActivity extends AppCompatActivity {
         currentScreen = "setup";
         base("Store Setup");
 
-        LinearLayout banner = heroCard();
-        banner.addView(text(this, "Configure Your Workspace", 20, 0xFFFFFFFF));
-        TextView sub = text(this, "Enter your store details to initialize inventory and POS.", 13, 0xFFCBD5E1);
-        sub.setPadding(0, dp(this, 6), 0, 0);
-        banner.addView(sub);
-        addToContent(banner, 0, 14);
+        View v = getLayoutInflater().inflate(R.layout.screen_setup, content, false);
+        content.addView(v);
 
-        LinearLayout form = card(this);
-        form.addView(fieldLabel("Store / Business Name"));
-        EditText name = safeSaleInput("e.g., Al-Madina Super Store", 0);
-        form.addView(name);
+        v.findViewById(R.id.setupHeroCard).setBackground(gradient(this, G_BRAND, 18));
+        v.findViewById(R.id.setupFormCard).setBackground(outlined(this, SURFACE, BORDER, 16));
 
-        form.addView(fieldLabel("Business Category"));
-        EditText type = safeSaleInput("e.g., Grocery, Pharmacy, Electronics", 0);
-        form.addView(type);
+        EditText name = v.findViewById(R.id.etSetupStoreName);
+        EditText type = v.findViewById(R.id.etSetupStoreType);
+        name.setBackground(outlined(this, SURFACE, BORDER, 12));
+        type.setBackground(outlined(this, SURFACE, BORDER, 12));
 
-        MaterialButton save = filledButton(this, "Complete Setup", ACCENT);
+        MaterialButton save = v.findViewById(R.id.btnSetupComplete);
+        save.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+
         onTap(save, () -> {
             String n = name.getText().toString().trim();
             String t = type.getText().toString().trim();
@@ -526,8 +502,6 @@ public class MainActivity extends AppCompatActivity {
                 } else msg("Could not save store details");
             });
         });
-        form.addView(save, lp(this, 8, 4));
-        addToContent(form, 0, 10);
     }
 
     private void showHome() {
@@ -650,106 +624,42 @@ public class MainActivity extends AppCompatActivity {
         currentScreen = "sale";
         base("Record Sale");
 
-        LinearLayout form = card(this);
-        TextView ft = text(this, "New Sale Transaction", 16, INK);
-        ft.setTypeface(Typeface.DEFAULT_BOLD);
-        ft.setPadding(0, 0, 0, dp(this, 6));
-        form.addView(ft);
+        View v = getLayoutInflater().inflate(R.layout.screen_sale, content, false);
+        content.addView(v);
 
-        LinearLayout prodRow = new LinearLayout(this);
-        prodRow.setOrientation(LinearLayout.HORIZONTAL);
-        prodRow.setGravity(Gravity.CENTER_VERTICAL);
-        prodRow.setPadding(0, dp(this, 4), 0, dp(this, 6));
+        v.findViewById(R.id.saleFormCard).setBackground(outlined(this, SURFACE, BORDER, 16));
 
-        EditText product = safeSaleInput("Product name", InputType.TYPE_CLASS_TEXT);
-        LinearLayout.LayoutParams pInLp = new LinearLayout.LayoutParams(0, -2, 1);
-        pInLp.setMargins(0, 0, dp(this, 8), 0);
-        prodRow.addView(product, pInLp);
+        EditText product = v.findViewById(R.id.etSaleProduct);
+        TextView prodDotsBtn = v.findViewById(R.id.btnSaleProductPicker);
+        LinearLayout itemInfoBar = v.findViewById(R.id.saleItemInfoBar);
+        TextView itemRateTv = v.findViewById(R.id.tvSaleUnitRate);
+        TextView itemStockTv = v.findViewById(R.id.tvSaleStock);
+        TextView minusBtn = v.findViewById(R.id.btnSaleQtyMinus);
+        EditText qty = v.findViewById(R.id.etSaleQty);
+        TextView plusBtn = v.findViewById(R.id.btnSaleQtyPlus);
+        EditText paid = v.findViewById(R.id.etSalePaid);
+        EditText customer = v.findViewById(R.id.etSaleCustomer);
+        TextView custDotsBtn = v.findViewById(R.id.btnSaleCustomerPicker);
+        LinearLayout billBox = v.findViewById(R.id.saleBillBox);
+        TextView totalValTv = v.findViewById(R.id.tvSaleTotal);
+        TextView paidValTv = v.findViewById(R.id.tvSalePaid);
+        TextView dueValTv = v.findViewById(R.id.tvSaleDue);
+        MaterialButton complete = v.findViewById(R.id.btnSaleComplete);
 
-        TextView prodDotsBtn = text(this, "⋮", 22, ACCENT);
-        prodDotsBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        prodDotsBtn.setGravity(Gravity.CENTER);
+        product.setBackground(outlined(this, SURFACE, BORDER, 12));
+        qty.setBackground(outlined(this, SURFACE, BORDER, 12));
+        paid.setBackground(outlined(this, SURFACE, BORDER, 12));
+        customer.setBackground(outlined(this, SURFACE, BORDER, 12));
+        prodDotsBtn.setTextColor(ACCENT);
         prodDotsBtn.setBackground(ripple(this, ACCENT_SOFT, ACCENT, 12));
-        prodRow.addView(prodDotsBtn, new LinearLayout.LayoutParams(dp(this, 48), dp(this, 48)));
-        form.addView(prodRow);
-
-        LinearLayout itemInfoBar = new LinearLayout(this);
-        itemInfoBar.setOrientation(LinearLayout.HORIZONTAL);
-        itemInfoBar.setGravity(Gravity.CENTER_VERTICAL);
-        itemInfoBar.setPadding(dp(this, 12), dp(this, 8), dp(this, 12), dp(this, 8));
         itemInfoBar.setBackground(rounded(this, BG, 10));
-        itemInfoBar.setVisibility(View.GONE);
-        TextView itemRateTv = text(this, "Unit Price: 0.00", 12, INK);
-        itemRateTv.setTypeface(Typeface.DEFAULT_BOLD);
-        itemInfoBar.addView(itemRateTv, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView itemStockTv = text(this, "In Stock: 0", 12, SUCCESS);
-        itemStockTv.setTypeface(Typeface.DEFAULT_BOLD);
-        itemInfoBar.addView(itemStockTv);
-        form.addView(itemInfoBar, lp(this, 0, 6));
-
-        form.addView(fieldLabel("Quantity"));
-        LinearLayout qtyRow = new LinearLayout(this);
-        qtyRow.setOrientation(LinearLayout.HORIZONTAL);
-        qtyRow.setGravity(Gravity.CENTER_VERTICAL);
-        qtyRow.setPadding(0, dp(this, 2), 0, dp(this, 8));
-
-        TextView minusBtn = text(this, "−", 20, INK);
-        minusBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        minusBtn.setGravity(Gravity.CENTER);
         minusBtn.setBackground(ripple(this, BG, BORDER, 12));
-        qtyRow.addView(minusBtn, new LinearLayout.LayoutParams(dp(this, 48), dp(this, 48)));
-
-        EditText qty = safeSaleInput("1", InputType.TYPE_CLASS_NUMBER);
-        qty.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(0, dp(this, 48), 1);
-        qLp.setMargins(dp(this, 8), 0, dp(this, 8), 0);
-        qtyRow.addView(qty, qLp);
-
-        TextView plusBtn = text(this, "+", 20, ACCENT);
-        plusBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        plusBtn.setGravity(Gravity.CENTER);
+        plusBtn.setTextColor(ACCENT);
         plusBtn.setBackground(ripple(this, ACCENT_SOFT, ACCENT, 12));
-        qtyRow.addView(plusBtn, new LinearLayout.LayoutParams(dp(this, 48), dp(this, 48)));
-        form.addView(qtyRow);
-
-        form.addView(fieldLabel("Amount Paid Now (Leave empty or 0 for Credit)"));
-        EditText paid = safeSaleInput("Enter amount received", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        form.addView(paid);
-
-        LinearLayout custRow = new LinearLayout(this);
-        custRow.setOrientation(LinearLayout.HORIZONTAL);
-        custRow.setGravity(Gravity.CENTER_VERTICAL);
-        custRow.setPadding(0, dp(this, 4), 0, dp(this, 10));
-
-        EditText customer = safeSaleInput("Customer name (required for credit)", InputType.TYPE_CLASS_TEXT);
-        LinearLayout.LayoutParams cInLp = new LinearLayout.LayoutParams(0, -2, 1);
-        cInLp.setMargins(0, 0, dp(this, 8), 0);
-        custRow.addView(customer, cInLp);
-
-        TextView custDotsBtn = text(this, "⋮", 22, SUCCESS);
-        custDotsBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        custDotsBtn.setGravity(Gravity.CENTER);
+        custDotsBtn.setTextColor(SUCCESS);
         custDotsBtn.setBackground(ripple(this, SUCCESS_SOFT, SUCCESS, 12));
-        custRow.addView(custDotsBtn, new LinearLayout.LayoutParams(dp(this, 48), dp(this, 48)));
-        form.addView(custRow);
-
-        LinearLayout billBox = new LinearLayout(this);
-        billBox.setOrientation(LinearLayout.VERTICAL);
-        billBox.setPadding(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
         billBox.setBackground(outlined(this, ACCENT_SOFT, ACCENT, 12));
-        LinearLayout totalsRow = new LinearLayout(this);
-        totalsRow.setOrientation(LinearLayout.HORIZONTAL);
-        TextView totalValTv = statColumn(totalsRow, "0.00", "Total Bill", INK, null);
-        totalsRow.addView(verticalDivider());
-        TextView paidValTv = statColumn(totalsRow, "0.00", "Paid Now", SUCCESS, null);
-        totalsRow.addView(verticalDivider());
-        TextView dueValTv = statColumn(totalsRow, "0.00", "Balance Due", DANGER, null);
-        billBox.addView(totalsRow);
-        form.addView(billBox, lp(this, 2, 10));
-
-        MaterialButton complete = filledButton(this, "Complete Sale & Generate Receipt", SUCCESS);
-        form.addView(complete, lp(this, 2, 4));
-        addToContent(form, 0, 10);
+        complete.setBackgroundTintList(ColorStateList.valueOf(SUCCESS));
 
         Runnable updatePreviewOnly = () -> {
             StoreModels.Product matched = null;
@@ -1008,41 +918,36 @@ public class MainActivity extends AppCompatActivity {
         currentScreen = "products";
         base("Inventory");
 
-        LinearLayout catalogBanner = new LinearLayout(this);
-        catalogBanner.setOrientation(LinearLayout.HORIZONTAL);
-        catalogBanner.setGravity(Gravity.CENTER_VERTICAL);
-        catalogBanner.setPadding(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
+        View v = getLayoutInflater().inflate(R.layout.screen_products, content, false);
+        content.addView(v);
+
+        LinearLayout catalogBanner = v.findViewById(R.id.productsCatalogBanner);
         catalogBanner.setBackground(ripple(this, ACCENT_SOFT, ACCENT, 14));
+        v.findViewById(R.id.icProductsCatalog).setBackground(rounded(this, SURFACE, 12));
+        ((TextView) v.findViewById(R.id.tvProductsCatalogTitle)).setTextColor(ACCENT_DARK);
         onTap(catalogBanner, () -> showProductList(false, "products"));
-        catalogBanner.addView(iconBox("📦", ACCENT, SURFACE, 42));
-        TextView bt = text(this, "View Product Catalog", 15, ACCENT_DARK);
-        bt.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(0, -2, 1);
-        bLp.setMargins(dp(this, 12), 0, dp(this, 8), 0);
-        catalogBanner.addView(bt, bLp);
-        catalogBanner.addView(text(this, "›", 24, ACCENT));
-        addToContent(catalogBanner, 0, 12);
 
-        LinearLayout form = card(this);
-        TextView formTitle = text(this, "Add New Product", 17, INK);
-        formTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        formTitle.setPadding(0, 0, 0, dp(this, 6));
-        form.addView(formTitle);
+        v.findViewById(R.id.productsFormCard).setBackground(outlined(this, SURFACE, BORDER, 16));
 
-        form.addView(fieldLabel("1. Product Name")); EditText name = safeSaleInput("Enter product name", 0); form.addView(name);
-        form.addView(fieldLabel("2. SKU / Barcode (Optional)")); EditText sku = safeSaleInput("Enter SKU or barcode", 0); form.addView(sku);
-        form.addView(fieldLabel("3. Category")); EditText category = safeSaleInput("Enter category", 0); form.addView(category);
+        EditText name = v.findViewById(R.id.etProdName);
+        EditText sku = v.findViewById(R.id.etProdSku);
+        EditText category = v.findViewById(R.id.etProdCategory);
+        EditText cost = v.findViewById(R.id.etProdCost);
+        EditText price = v.findViewById(R.id.etProdPrice);
+        EditText qty = v.findViewById(R.id.etProdQty);
+        EditText low = v.findViewById(R.id.etProdLowStock);
 
-        MaterialButton suggest = outlineButton(this, "✦ Suggest Category Automatically", ACCENT);
+        for (EditText et : new EditText[]{name, sku, category, cost, price, qty, low}) {
+            et.setBackground(outlined(this, SURFACE, BORDER, 12));
+        }
+
+        MaterialButton suggest = v.findViewById(R.id.btnProdSuggestCategory);
+        suggest.setTextColor(ACCENT);
+        suggest.setStrokeColor(ColorStateList.valueOf(ACCENT));
         onTap(suggest, () -> category.setText(AiInsights.categorize(name.getText().toString())));
-        form.addView(suggest, lp(this, 2, 8));
 
-        form.addView(fieldLabel("4. Cost Price")); EditText cost = safeSaleInput("0.00", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL); form.addView(cost);
-        form.addView(fieldLabel("5. Selling Price")); EditText price = safeSaleInput("0.00", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL); form.addView(price);
-        form.addView(fieldLabel("6. Initial Stock Quantity")); EditText qty = safeSaleInput("0", InputType.TYPE_CLASS_NUMBER); form.addView(qty);
-        form.addView(fieldLabel("7. Low-Stock Alert Limit")); EditText low = safeSaleInput("e.g., 5", InputType.TYPE_CLASS_NUMBER); form.addView(low);
-
-        MaterialButton addBtn = filledButton(this, "Save Product", ACCENT);
+        MaterialButton addBtn = v.findViewById(R.id.btnProdSave);
+        addBtn.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
         onTap(addBtn, () -> {
             String n = name.getText().toString().trim();
             double cVal = parseSafeDouble(cost.getText().toString(), -1);
@@ -1056,8 +961,6 @@ public class MainActivity extends AppCompatActivity {
                 else msg("Could not add product");
             });
         });
-        form.addView(addBtn, lp(this, 8, 4));
-        addToContent(form, 0, 10);
     }
 
     private void showProductList(boolean startWithLowStock, String returnToScreen) {
@@ -1565,13 +1468,17 @@ public class MainActivity extends AppCompatActivity {
         if (user == null) { msg("Please sign in again"); showAuth(); return; }
         String uid = user.getUid();
 
-        EditText search = safeSaleInput("Search notes...", 0); content.addView(search);
-        MaterialButton newNoteBtn = filledButton(this, "+ Create New Note", ACCENT);
-        onTap(newNoteBtn, () -> showNoteBottomSheet(null, uid));
-        addToContent(newNoteBtn, 2, 12);
+        View v = getLayoutInflater().inflate(R.layout.screen_notes, content, false);
+        content.addView(v);
 
-        notesContainer = new LinearLayout(this); notesContainer.setOrientation(LinearLayout.VERTICAL);
-        content.addView(notesContainer, new LinearLayout.LayoutParams(-1, -2));
+        EditText search = v.findViewById(R.id.etNotesSearch);
+        search.setBackground(outlined(this, SURFACE, BORDER, 12));
+
+        MaterialButton newNoteBtn = v.findViewById(R.id.btnCreateNote);
+        newNoteBtn.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+        onTap(newNoteBtn, () -> showNoteBottomSheet(null, uid));
+
+        notesContainer = v.findViewById(R.id.notesListContainer);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { noteSearch = s.toString().trim().toLowerCase(); displayNotes(currentNotes, uid); }
@@ -1666,34 +1573,35 @@ public class MainActivity extends AppCompatActivity {
         String email = user == null || user.getEmail() == null ? "" : user.getEmail();
         boolean google = authManager.isGoogleUser();
 
-        LinearLayout headerCard = new LinearLayout(this);
-        headerCard.setOrientation(LinearLayout.HORIZONTAL); headerCard.setGravity(Gravity.CENTER_VERTICAL);
-        headerCard.setPadding(dp(this, 18), dp(this, 18), dp(this, 16), dp(this, 18));
-        headerCard.setBackground(ripple(this, SURFACE, BORDER, 18)); headerCard.setElevation(dp(this, 2));
+        View v = getLayoutInflater().inflate(R.layout.screen_profile, content, false);
+        content.addView(v);
+
+        LinearLayout headerCard = v.findViewById(R.id.profileHeaderCard);
+        headerCard.setBackground(ripple(this, SURFACE, BORDER, 18));
         onTap(headerCard, this::showProfileDetails);
-        headerCard.addView(buildStoreAvatarView(66, false));
 
-        LinearLayout infoCol = new LinearLayout(this); infoCol.setOrientation(LinearLayout.VERTICAL);
-        TextView nameTv = text(this, storeName, 19, INK); nameTv.setTypeface(Typeface.DEFAULT_BOLD);
-        infoCol.addView(nameTv);
-        LinearLayout bw = new LinearLayout(this); bw.setPadding(0, dp(this, 7), 0, 0); bw.addView(authProviderBadge(google));
-        infoCol.addView(bw);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1); nlp.setMargins(dp(this, 15), 0, dp(this, 8), 0);
-        headerCard.addView(infoCol, nlp);
-        headerCard.addView(text(this, "›", 26, MUTED));
-        addToContent(headerCard, 0, 12);
+        ((FrameLayout) v.findViewById(R.id.profileAvatarContainer)).addView(buildStoreAvatarView(66, false));
+        ((TextView) v.findViewById(R.id.tvProfileStoreName)).setText(storeName);
+        ((LinearLayout) v.findViewById(R.id.profileBadgeContainer)).addView(authProviderBadge(google));
 
-        addToContent(standaloneActionCard(AppIcons.gearVectorDrawable(this, ACCENT, 22), ACCENT_SOFT, "Settings", "Manage store name, category & logo", this::showProfileSettings), 0, 10);
-        addToContent(standaloneActionCard(
+        LinearLayout settingsCard = v.findViewById(R.id.profileSettingsCard);
+        settingsCard.setBackground(ripple(this, SURFACE, BORDER, 16));
+        ((FrameLayout) v.findViewById(R.id.profileSettingsIcon)).addView(vectorBadgeBox(AppIcons.gearVectorDrawable(this, ACCENT, 22), ACCENT_SOFT, 44));
+        onTap(settingsCard, this::showProfileSettings);
+
+        LinearLayout accountCard = v.findViewById(R.id.profileAccountCard);
+        accountCard.setBackground(ripple(this, SURFACE, BORDER, 16));
+        ((FrameLayout) v.findViewById(R.id.profileAccountIcon)).addView(vectorBadgeBox(
                 google ? AppIcons.googleLogoDrawable(this, 22) : AppIcons.mailVectorDrawable(this, SUCCESS, 22),
-                google ? 0xFFF1F5F9 : SUCCESS_SOFT,
-                google ? "Google" : "Mail",
-                email.isEmpty() ? "View connected account" : email,
-                this::showConnectedAccountSheet), 0, 16);
+                google ? 0xFFF1F5F9 : SUCCESS_SOFT, 44));
+        ((TextView) v.findViewById(R.id.tvProfileAccountTitle)).setText(google ? "Google" : "Mail");
+        ((TextView) v.findViewById(R.id.tvProfileAccountSub)).setText(email.isEmpty() ? "View connected account" : email);
+        onTap(accountCard, this::showConnectedAccountSheet);
 
-        MaterialButton signOutBtn = outlineButton(this, "Sign Out", DANGER);
+        MaterialButton signOutBtn = v.findViewById(R.id.btnProfileSignOut);
+        signOutBtn.setTextColor(DANGER);
+        signOutBtn.setStrokeColor(ColorStateList.valueOf(DANGER));
         onTap(signOutBtn, this::confirmSignOut);
-        addToContent(signOutBtn, 0, 10);
     }
 
     private View standaloneActionCard(Drawable vectorIcon, int softBg, String title, String subtitle, Runnable action) {
