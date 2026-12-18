@@ -18,7 +18,7 @@
 
 ## 📖 About The Project
 
-**SMART STORE MANAGEMENT** is a native Android retail management application built with a **Hybrid Java + XML** architecture, **Firebase Authentication**, and per-user **Cloud Firestore** data. Designed to replace manual shop registers, it provides real-time Point of Sale (POS) billing, shareable and gallery-saveable digital receipts, automated stock tracking, customer credit ledgers, and live financial analytics.
+**SMART STORE MANAGEMENT** is a native Android retail management application built with a **Modular Hybrid Java + XML** architecture, **Firebase Authentication**, and per-user **Cloud Firestore** data. Designed to replace manual shop registers, it provides real-time Point of Sale (POS) billing, shareable and gallery-saveable digital receipts, automated stock tracking, customer credit ledgers, and live financial analytics.
 
 ---
 
@@ -56,7 +56,7 @@
 - All store documents are scoped under `users/{uid}/...`; the Firestore rules enforce owner-only access.
 - Sales use a Firestore transaction to verify stock, decrement inventory, create the sale, and increment customer credit together.
 - Store profile fields (`storeName`, `storeType`) are stored on `users/{uid}`.
-- **Hybrid Java + XML Architecture:** Core screen layouts (`activity_main.xml`, `screen_home.xml`, `screen_auth.xml`, `screen_ai.xml`) are defined in XML with full Android Studio layout preview support and styled via `res/values/styles.xml`, while dynamic components, modals, and vector drawables are bound and enhanced in Java using `UiKit` helpers (`rounded`, `outlined`).
+- **Modular Hybrid Java + XML Architecture:** Core screen layouts (`activity_main.xml`, `screen_home.xml`, `screen_auth.xml`, `screen_ai.xml`, `screen_setup.xml`, `screen_sale.xml`, `screen_products.xml`, `screen_notes.xml`, `screen_profile.xml`) are defined in XML with full Android Studio layout preview support and styled via `res/values/styles.xml`. Screen logic, receipts, avatars, and vector icons are cleanly separated into dedicated Java modules (`ReportsScreen`, `CustomersScreen`, `ReceiptHelper`, `ProfileHelper`, `AppIcons`).
 - Local Gradle caches, build outputs (`.gradle/`, `build/`, `app/build/`), `local.properties`, and `google-services.json` are excluded from version control via `.gitignore`.
 - Currency is currently shown as raw numeric values. Add a store currency setting and locale formatting before production.
 - This is a functional MVP foundation, not a production-certified POS. Add input validation, pagination, date-range filters, offline conflict handling, audit logs, backups, automated tests and accessibility review before deployment.
@@ -79,7 +79,12 @@
 ## 📂 Key Source Files
 
 ### Java Classes (`app/src/main/java/com/example/smartstore/`)
-- `MainActivity.java` — dashboard, POS billing, digital receipt rendering, inventory, customer ledger, reports, and profile settings (inflates XML layouts)
+- `MainActivity.java` — core navigation hub, XML layout inflation, dashboard, POS billing, inventory catalog, notes, and profile settings
+- `CustomersScreen.java` — customer registration, credit balances, payment collection, and chronological ledger history
+- `ReportsScreen.java` — financial analytics KPIs, Paid/Credit filtering, and sales transaction history
+- `ReceiptHelper.java` — digital receipt bitmap generation, gallery saving (JPEG), and sharing
+- `ProfileHelper.java` — store avatar/DP Base64 storage, loading, clearing, and circular bitmap cropping
+- `AppIcons.java` — custom vector drawables for profile, settings, and receipt actions
 - `AuthScreen.java` & `AuthManager.java` — email/password and Google Sign-In flows
 - `AiScreen.java` & `AiInsights.java` — Store Intelligence assistant and restock heuristics
 - `FirebaseRepository.java` — Firestore queries, snapshot listeners, and atomic transactions
@@ -90,6 +95,11 @@
 - `layout/screen_home.xml` — home dashboard layout and quick-action tiles
 - `layout/screen_auth.xml` — authentication (login/register) screen layout
 - `layout/screen_ai.xml` — Store Intelligence / AI assistant chat layout
+- `layout/screen_setup.xml` — initial store setup form layout
+- `layout/screen_sale.xml` — Point of Sale (POS) transaction and bill summary layout
+- `layout/screen_products.xml` — add new product form and catalog banner layout
+- `layout/screen_notes.xml` — operational store notes search and list layout
+- `layout/screen_profile.xml` — user profile header, settings, account, and sign-out layout
 - `values/styles.xml` — app theme and layout preview styling
 
 ---
